@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocAnalyzer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f4f6fa;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 36px; height: 36px;
+      background: #3b5bdb;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+
+    header h1 { font-size: 18px; font-weight: 700; }
+    header p { font-size: 13px; color: #6b7280; margin-top: 1px; }
+
+    .main {
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    .upload-card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #e5e7eb;
+      padding: 40px;
+      text-align: center;
+    }
+
+    .upload-zone {
+      border: 2px dashed #c7d2fe;
+      border-radius: 10px;
+      padding: 40px 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #f8f9ff;
+    }
+
+    .upload-zone:hover, .upload-zone.dragging {
+      border-color: #3b5bdb;
+      background: #eef2ff;
+    }
+
+    .upload-zone .icon { font-size: 40px; margin-bottom: 12px; }
+    .upload-zone h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .upload-zone p { font-size: 13px; color: #6b7280; }
+    .upload-zone p strong { color: #3b5bdb; }
+
+    #fileInput { display: none; }
+
+    .btn-analyze {
+      margin-top: 20px;
+      background: #3b5bdb;
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 12px 32px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: none;
+    }
+
+    .btn-analyze:hover { background: #2f4ac0; }
+
+    .selected-file {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+      font-size: 13px;
+      color: #374151;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 10px 16px;
+    }
+
+    .selected-file.visible { display: flex; }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .loading.visible { display: block; }
+
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid #e5e7eb;
+      border-top-color: #3b5bdb;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 14px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .results { display: none; margin-top: 0; }
+    .results.visible { display: block; }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .results-header h2 { font-size: 15px; font-weight: 700; }
+    .results-header span { font-size: 12px; color: #6b7280; }
+
+    .btn-reset {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      color: #374151;
+      transition: all 0.15s;
+    }
+
+    .btn-reset:hover { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+
+    .summary-card {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+
+    .summary-card h3 {
+      font-size: 12px; font-weight: 600; color: #6b7280;
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px;
+    }
+
+    .summary-card p { font-size: 14px; line-height: 1.7; color: #374151; }
+
+    .meta-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .meta-pill {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: #374151;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .meta-pill strong { font-weight: 600; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .data-card {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+      padding: 18px 20px;
+    }
+
+    .data-card h3 {
+      font-size: 12px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 12px;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    .data-card.names h3 { color: #7c3aed; }
+    .data-card.dates h3 { color: #0891b2; }
+    .data-card.numbers h3 { color: #059669; }
+    .data-card.emails h3 { color: #dc2626; }
+    .data-card.phrases h3 { color: #d97706; }
+
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .tag {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-weight: 500;
+    }
+
+    .names .tag { background: #f3e8ff; color: #6d28d9; }
+    .dates .tag { background: #e0f2fe; color: #0369a1; }
+    .numbers .tag { background: #d1fae5; color: #065f46; }
+    .emails .tag { background: #fee2e2; color: #991b1b; }
+    .phrases .tag { background: #fef3c7; color: #92400e; }
+
+    .empty-tag { font-size: 12px; color: #9ca3af; font-style: italic; }
+
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🔍</div>
+  <div>
+    <h1>DocAnalyzer</h1>
+    <p>Extract structured data from any PDF — no sign-up required</p>
+  </div>
+</header>
+
+<main class="main">
+
+  <div class="upload-card" id="uploadCard">
+    <div class="upload-zone" id="uploadZone">
+      <div class="icon">📄</div>
+      <h3>Drop your PDF here</h3>
+      <p>or <strong>click to browse</strong> from your computer</p>
+      <input type="file" id="fileInput" accept=".pdf"/>
+    </div>
+    <div class="selected-file" id="selectedFile">
+      <span>📎</span><span id="selectedName"></span>
+    </div>
+    <button class="btn-analyze" id="btnAnalyze">Analyze Document →</button>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Extracting data from your document...</p>
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-header">
+      <div>
+        <h2 id="resultsTitle"></h2>
+        <span id="resultsMeta"></span>
+      </div>
+      <button class="btn-reset" id="btnReset">↩ Analyze another</button>
+    </div>
+
+    <div class="meta-row">
+      <div class="meta-pill">📄 Pages: <strong id="metaPages"></strong></div>
+      <div class="meta-pill">📝 Words: <strong id="metaWords"></strong></div>
+    </div>
+
+    <div class="summary-card">
+      <h3>📋 Summary</h3>
+      <p id="summaryText"></p>
+    </div>
+
+    <div class="grid">
+      <div class="data-card names">
+        <h3>👤 Names & Organizations</h3>
+        <div class="tag-list" id="namesList"></div>
+      </div>
+      <div class="data-card dates">
+        <h3>📅 Dates & Timelines</h3>
+        <div class="tag-list" id="datesList"></div>
+      </div>
+      <div class="data-card numbers">
+        <h3>🔢 Numbers & Amounts</h3>
+        <div class="tag-list" id="numbersList"></div>
+      </div>
+      <div class="data-card emails">
+        <h3>📧 Emails Found</h3>
+        <div class="tag-list" id="emailsList"></div>
+      </div>
+    </div>
+
+    <div class="data-card phrases" style="margin-bottom:16px">
+      <h3>💡 Key Phrases</h3>
+      <div class="tag-list" id="phrasesList"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const API = 'http://localhost:8000';
+  let selectedFile = null;
+
+  const uploadZone = document.getElementById('uploadZone');
+  const fileInput = document.getElementById('fileInput');
+  const selectedFileEl = document.getElementById('selectedFile');
+  const selectedName = document.getElementById('selectedName');
+  const btnAnalyze = document.getElementById('btnAnalyze');
+  const uploadCard = document.getElementById('uploadCard');
+  const loading = document.getElementById('loading');
+  const results = document.getElementById('results');
+  const btnReset = document.getElementById('btnReset');
+
+  uploadZone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => fileInput.files[0] && setFile(fileInput.files[0]));
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragging'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragging'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault(); uploadZone.classList.remove('dragging');
+    const f = e.dataTransfer.files[0];
+    if (f && f.name.endsWith('.pdf')) setFile(f);
+  });
+
+  function setFile(file) {
+    selectedFile = file;
+    selectedName.textContent = file.name;
+    selectedFileEl.classList.add('visible');
+    btnAnalyze.style.display = 'inline-block';
+  }
+
+  btnAnalyze.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    uploadCard.style.display = 'none';
+    loading.classList.add('visible');
+
+    const form = new FormData();
+    form.append('file', selectedFile);
+
+    try {
+      const res = await fetch(`${API}/analyze`, { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      showResults(data);
+    } catch (err) {
+      loading.classList.remove('visible');
+      uploadCard.style.display = 'block';
+      alert('Analysis failed: ' + err.message);
+    }
+  });
+
+  function showResults(data) {
+    loading.classList.remove('visible');
+    document.getElementById('resultsTitle').textContent = data.filename;
+    document.getElementById('resultsMeta').textContent = `Analyzed successfully`;
+    document.getElementById('metaPages').textContent = data.pages;
+    document.getElementById('metaWords').textContent = data.word_count.toLocaleString();
+    document.getElementById('summaryText').textContent = data.summary;
+    renderTags('namesList', data.names, 'names');
+    renderTags('datesList', data.dates, 'dates');
+    renderTags('numbersList', data.numbers, 'numbers');
+    renderTags('emailsList', data.emails, 'emails');
+    renderTags('phrasesList', data.key_phrases, 'phrases');
+    results.classList.add('visible');
+  }
+
+  function renderTags(id, items, type) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    if (!items || items.length === 0) {
+      el.innerHTML = '<span class="empty-tag">None found</span>'; return;
+    }
+    items.forEach(item => {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = item;
+      el.appendChild(tag);
+    });
+  }
+
+  btnReset.addEventListener('click', () => {
+    selectedFile = null; fileInput.value = '';
+    selectedFileEl.classList.remove('visible');
+    btnAnalyze.style.display = 'none';
+    uploadCard.style.display = 'block';
+    results.classList.remove('visible');
+  });
+</script>
+</body>
+</html>
